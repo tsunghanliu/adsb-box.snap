@@ -321,6 +321,9 @@ parts:
       - libssh-4
       - libwind0-heimdal
       - libpython3.10
+      # Stage libexpat1 alongside libpython3.10 so security updates in
+      # libpython3.10 do not require symbols missing from core22's libexpat1.
+      - libexpat1
     stage:
       - -etc/fonts/fonts.conf
 

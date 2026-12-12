@@ -37,8 +37,6 @@ while true; do
 	fi
 done
 
-trap 'rrd-op backup' EXIT
-
 [ ! -d "$BASEDIR" ] && mkdir -p "$BASEDIR"
 [ ! -d "$WORKDIR" ] && mkdir -p "$WORKDIR"
 
@@ -342,6 +340,34 @@ if [ -f "$LOGFILE" ] && [ "$(stat -c "%s" "$LOGFILE")" -gt 67108864 ]; then
 	cat /dev/null > "$LOGFILE"
 fi
 
+COLLECTD_PID=
+STOPPED=0
+stop_collectd()
+{
+	STOPPED=1
+	if [ -n "$COLLECTD_PID" ]; then
+		kill -TERM "$COLLECTD_PID" 2>/dev/null || true
+	fi
+}
+trap stop_collectd TERM INT
+
 # workaround for collectd bug (LP: #1872281)
 LD_PRELOAD=$PYTHON_LD_PRELOAD \
-	$BIN -f -C "$CONF" -P "$PIDFILE"
+	$BIN -f -C "$CONF" -P "$PIDFILE" &
+COLLECTD_PID=$!
+
+while true; do
+	STOPPED=0
+	wait "$COLLECTD_PID"
+	rc=$?
+	if [ "$STOPPED" -eq 1 ]; then
+		continue
+	fi
+	break
+done
+trap - TERM INT
+
+if [ "$PERIOD_BACKUP" -ne 0 ] && [ "$rc" -eq 0 ]; then
+	rrd-op backup
+fi
+exit "$rc"

@@ -17,7 +17,7 @@ if [ -z "$dev_index" ] && [ -z "$dev_serial" ]; then
 fi
 
 # wait until all required interfaces are connected
-PLUGS="network-observe raw-usb"
+PLUGS="network-observe raw-usb process-control hardware-observe"
 while true; do
 	WAIT=0
 	for plug in $PLUGS; do

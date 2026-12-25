@@ -282,13 +282,13 @@ parts:
     build-packages:
       - wget
     source:
-      - on amd64: http://client.planefinder.net/pfclient_5.3.29_amd64.deb
+      - on amd64: https://client-v2.planefinder.net/pfclient_5.7.74_amd64.deb
       - else:
-        - on i386: http://client.planefinder.net/pfclient_5.0.161_i386.deb
+        - on i386: https://client-v2.planefinder.net/pfclient_5.7.74_i386.deb
       - else:
-        - on armhf: http://client.planefinder.net/pfclient_5.3.29_armhf.deb
+        - on armhf: https://client-v2.planefinder.net/pfclient_5.7.74_armhf.deb
       - else:
-        - on arm64: http://client.planefinder.net/pfclient_5.3.29_arm64.deb
+        - on arm64: https://client-v2.planefinder.net/pfclient_5.7.74_arm64.deb
       - else fail
 
   rtlsdr:

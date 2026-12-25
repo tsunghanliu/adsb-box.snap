@@ -1,0 +1,73 @@
+---
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-unit:
+    name: Lint & Unit Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install lint tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            shellcheck yamllint python3-yaml libxml2-utils nodejs
+
+      - name: Run syntax, lint, and manifest checks
+        run: ./tests/lint.sh
+
+      - name: Run offline unit tests
+        run: ./tests/unit/run.sh
+
+  build-and-test:
+    name: Build & Virtual-USB Test (${{ matrix.arch }})
+    needs: lint-and-unit
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare snapd environment
+        run: |
+          sudo snap wait system seed.loaded
+          sudo snap refresh || true
+
+      - name: Build adsb-box snap
+        id: build
+        uses: snapcore/action-build@v1
+
+      - name: Upload built snap artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: adsb-box-${{ matrix.arch }}.snap
+          path: ${{ steps.build.outputs.snap }}
+          retention-days: 7
+
+      - name: Run virtual-USB end-to-end snap integration test
+        run: sudo ./tests/integration/run.sh "${{ steps.build.outputs.snap }}"
